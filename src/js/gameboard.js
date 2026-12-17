@@ -156,6 +156,46 @@ export class Gameboard {
     return this.ships.every((ship) => ship.isSunk());
   }
 
+  // Returns the state of a cell ('empty' | 'ship' | 'miss' | 'hit' | 'sunk'),
+  getCellState(row, col) {
+    const ship = this.board[row][col];
+    if (!this.hasBeenAttacked(row, col)) return ship ? 'ship' : 'empty';
+    if (!ship) return 'miss';
+    return ship.isSunk() ? 'sunk' : 'hit';
+  }
+
+  // Gets the position of the cell within its ship, for drawing a single continuous shape.
+  getShipSegment(row, col) {
+    const ship = this.board[row][col];
+    if (!ship) return null;
+
+    // Checks whether the neighboring cells are part of the same ship.
+    const sameShip = (r, c) =>
+      this.isWithinBounds(r, c) && this.board[r][c] === ship;
+    const horizontalShip = sameShip(row, col - 1) || sameShip(row, col + 1);
+    const verticalShip = sameShip(row - 1, col) || sameShip(row + 1, col);
+
+    if (!horizontalShip && !verticalShip)
+      // It is a ship with length 1.
+      return { orientation: 'single', position: 'single' };
+
+    const orientation = horizontalShip ? 'horizontal' : 'vertical';
+    const hasPrevious =
+      orientation === 'horizontal'
+        ? sameShip(row, col - 1)
+        : sameShip(row - 1, col);
+    const hasNext =
+      orientation === 'horizontal'
+        ? sameShip(row, col + 1)
+        : sameShip(row + 1, col);
+
+    let position = 'middle';
+    if (!hasPrevious) position = 'start';
+    else if (!hasNext) position = 'end';
+
+    return { orientation, position };
+  }
+
   // Returns a key for the coordinate.
   #coordKey(row, col) {
     return `${row},${col}`;

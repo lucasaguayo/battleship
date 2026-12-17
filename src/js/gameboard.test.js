@@ -284,6 +284,97 @@ describe('Gameboard', () => {
     });
   });
 
+  describe('getCellState', () => {
+    test('returns "empty" for a cell without ship that was not attacked', () => {
+      expect(gameboard.getCellState(5, 5)).toBe('empty');
+    });
+
+    test('returns "ship" for an intact ship cell', () => {
+      gameboard.placeShip(new Ship(3), 2, 2);
+      expect(gameboard.getCellState(2, 3)).toBe('ship');
+    });
+
+    test('returns "miss" after attacking water', () => {
+      gameboard.receiveAttack(5, 5);
+      expect(gameboard.getCellState(5, 5)).toBe('miss');
+    });
+
+    test('returns "hit" for a damaged ship that is still afloat', () => {
+      gameboard.placeShip(new Ship(3), 2, 2);
+      gameboard.receiveAttack(2, 3);
+
+      expect(gameboard.getCellState(2, 3)).toBe('hit');
+      expect(gameboard.getCellState(2, 2)).toBe('ship');
+    });
+
+    test('returns "sunk" for every cell of a sunk ship', () => {
+      gameboard.placeShip(new Ship(2), 0, 0);
+      gameboard.receiveAttack(0, 0);
+      gameboard.receiveAttack(0, 1);
+
+      expect(gameboard.getCellState(0, 0)).toBe('sunk');
+      expect(gameboard.getCellState(0, 1)).toBe('sunk');
+    });
+  });
+
+  describe('getShipSegment', () => {
+    test('returns null for a cell without ship', () => {
+      expect(gameboard.getShipSegment(0, 0)).toBeNull();
+    });
+
+    test('describes the start, middle and end of a horizontal ship', () => {
+      gameboard.placeShip(new Ship(3), 2, 2, 'horizontal');
+
+      expect(gameboard.getShipSegment(2, 2)).toEqual({
+        orientation: 'horizontal',
+        position: 'start',
+      });
+      expect(gameboard.getShipSegment(2, 3)).toEqual({
+        orientation: 'horizontal',
+        position: 'middle',
+      });
+      expect(gameboard.getShipSegment(2, 4)).toEqual({
+        orientation: 'horizontal',
+        position: 'end',
+      });
+    });
+
+    test('describes the start and end of a vertical ship', () => {
+      gameboard.placeShip(new Ship(2), 4, 7, 'vertical');
+
+      expect(gameboard.getShipSegment(4, 7)).toEqual({
+        orientation: 'vertical',
+        position: 'start',
+      });
+      expect(gameboard.getShipSegment(5, 7)).toEqual({
+        orientation: 'vertical',
+        position: 'end',
+      });
+    });
+
+    test('a ship of length 1 is a single segment', () => {
+      gameboard.placeShip(new Ship(1), 3, 3);
+      expect(gameboard.getShipSegment(3, 3)).toEqual({
+        orientation: 'single',
+        position: 'single',
+      });
+    });
+
+    test('adjacent ships are not merged into one', () => {
+      gameboard.placeShip(new Ship(2), 0, 0, 'horizontal');
+      gameboard.placeShip(new Ship(2), 1, 0, 'horizontal');
+
+      expect(gameboard.getShipSegment(0, 0)).toEqual({
+        orientation: 'horizontal',
+        position: 'start',
+      });
+      expect(gameboard.getShipSegment(1, 1)).toEqual({
+        orientation: 'horizontal',
+        position: 'end',
+      });
+    });
+  });
+
   describe('allSunk', () => {
     test('returns false while at least one ship is afloat', () => {
       gameboard.placeShip(new Ship(1), 0, 0);

@@ -1,4 +1,4 @@
-import { Gameboard } from './gameboard';
+import { Gameboard } from './gameboard.js';
 
 const VALID_PLAYER_TYPES = ['real', 'computer'];
 

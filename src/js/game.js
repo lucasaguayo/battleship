@@ -1,4 +1,4 @@
-import { Player } from './player';
+import { Player } from './player.js';
 
 const VALID_MODES = ['computer', 'two-player'];
 

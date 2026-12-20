@@ -1,4 +1,9 @@
 import { Gameboard } from './gameboard.js';
+import {
+  getAvailableCoordinates,
+  chooseRandomTarget,
+  chooseTarget,
+} from './ai.js';
 
 const VALID_PLAYER_TYPES = ['real', 'computer'];
 
@@ -24,21 +29,27 @@ export class Player {
     return enemyGameboard.receiveAttack(row, col);
   }
 
-  // Returns an array containing the unattacked coordinates on the enemy board (for the computer).
+  // --- For the computer ---
+  // Returns an array containing the unattacked cells on the enemy board.
   getAvailableCoordinates(enemyGameboard) {
-    const availableCoords = [];
-    for (let row = 0; row < enemyGameboard.size; row++) {
-      for (let col = 0; col < enemyGameboard.size; col++) {
-        if (!enemyGameboard.hasBeenAttacked(row, col)) {
-          availableCoords.push([row, col]);
-        }
-      }
-    }
-
-    return availableCoords;
+    return getAvailableCoordinates(enemyGameboard);
   }
 
-  // Attacks a random coordinate and returns a detailed object.
+  // Attacks the given [row, col] target.
+  #attackTarget(enemyGameboard, target) {
+    if (!target) {
+      return { valid: false, reason: 'no_available_coordinates' };
+    }
+
+    const [row, col] = target;
+    return {
+      ...this.attack(enemyGameboard, row, col),
+      row,
+      col,
+    };
+  }
+
+  // Chooses and attacks a random available cell and returns a detailed object.
   randomAttack(enemyGameboard) {
     if (!enemyGameboard) {
       throw new Error('A valid enemy gameboard is required.');
@@ -48,20 +59,22 @@ export class Player {
       throw new Error('Only the computer can make random attacks.');
     }
 
-    const availableCoords = this.getAvailableCoordinates(enemyGameboard);
+    return this.#attackTarget(
+      enemyGameboard,
+      chooseRandomTarget(enemyGameboard)
+    );
+  }
 
-    if (availableCoords.length === 0) {
-      return { valid: false, reason: 'no_available_coordinates' };
+  // Prioritizes attacking around a cell that has just been hit.
+  smartAttack(enemyGameboard) {
+    if (!enemyGameboard) {
+      throw new Error('A valid enemy gameboard is required.');
     }
 
-    const randomIndex = Math.floor(Math.random() * availableCoords.length);
-    const [row, col] = availableCoords[randomIndex];
-    const result = this.attack(enemyGameboard, row, col);
+    if (this.type !== 'computer') {
+      throw new Error('Only the computer can make smart attacks.');
+    }
 
-    return {
-      ...result,
-      row,
-      col,
-    };
+    return this.#attackTarget(enemyGameboard, chooseTarget(enemyGameboard));
   }
 }

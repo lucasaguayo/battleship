@@ -172,4 +172,80 @@ describe('Player', () => {
       expect(enemy.allSunk()).toBe(true);
     });
   });
+
+  describe('smartAttack', () => {
+    test('throws for a real player', () => {
+      expect(() => new Player('real').smartAttack(new Gameboard())).toThrow(
+        'Only the computer can make smart attacks.'
+      );
+    });
+
+    test('returns the attack result together with the coordinates used', () => {
+      const computer = new Player('computer');
+      const enemy = new Gameboard();
+
+      const result = computer.smartAttack(enemy);
+
+      expect(result.valid).toBe(true);
+      expect(enemy.isWithinBounds(result.row, result.col)).toBe(true);
+      expect(enemy.hasBeenAttacked(result.row, result.col)).toBe(true);
+    });
+
+    test('keeps attacking next to a ship it has hit', () => {
+      const computer = new Player('computer');
+      const enemy = new Gameboard();
+      enemy.placeShip(new Ship(3), 4, 4); // (4,4) (4,5) (4,6)
+      enemy.receiveAttack(4, 4);
+
+      const result = computer.smartAttack(enemy);
+
+      expect([
+        [3, 4],
+        [5, 4],
+        [4, 3],
+        [4, 5],
+      ]).toContainEqual([result.row, result.col]);
+    });
+
+    test('sinks a ship in a few shots once it has found it', () => {
+      for (let i = 0; i < 100; i++) {
+        const computer = new Player('computer');
+        const enemy = new Gameboard();
+        const ship = new Ship(4);
+        enemy.placeShip(ship, 4, 4); // (4,4) .. (4,7)
+        enemy.receiveAttack(4, 4); // the first hit
+
+        let shots = 0;
+        while (!ship.isSunk()) {
+          computer.smartAttack(enemy);
+          shots += 1;
+        }
+
+        // Worst case: 3 misses around the hit, then the 3 remaining cells.
+        expect(shots).toBeLessThanOrEqual(6);
+      }
+    });
+
+    test('reports when there are no coordinates left', () => {
+      const computer = new Player('computer');
+      const enemy = new Gameboard();
+
+      for (let i = 0; i < 100; i++) computer.smartAttack(enemy);
+
+      expect(computer.smartAttack(enemy)).toEqual({
+        valid: false,
+        reason: 'no_available_coordinates',
+      });
+    });
+
+    test('can sink every ship on a board', () => {
+      const computer = new Player('computer');
+      const enemy = new Gameboard();
+      enemy.placeShipsRandomly();
+
+      while (!enemy.allSunk()) computer.smartAttack(enemy);
+
+      expect(enemy.allSunk()).toBe(true);
+    });
+  });
 });

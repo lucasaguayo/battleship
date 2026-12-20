@@ -350,6 +350,33 @@ describe('GameController', () => {
       expect(game.currentPlayer).toBe(game.players[0]);
     });
 
+    describe('computer strategy', () => {
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      test('the computer follows up next to a ship it has hit', () => {
+        const game = new GameController('computer');
+        placeFleet(game.players[0]); // human fleet: rows 0-4, from column 0
+        game.startBattle();
+
+        // Hunting picks the first free cell, (0, 0), which is part of a ship.
+        jest.spyOn(Math, 'random').mockReturnValue(0);
+
+        game.playTurn(9, 9);
+        const first = game.playComputerTurn();
+        game.playTurn(9, 8);
+        const second = game.playComputerTurn();
+
+        expect([first.row, first.col]).toEqual([0, 0]);
+        expect(first.result).toBe('hit');
+        expect([
+          [0, 1],
+          [1, 0],
+        ]).toContainEqual([second.row, second.col]);
+      });
+    });
+
     test('the computer cannot play outside the battle phase', () => {
       const game = new GameController('computer');
       expect(game.playComputerTurn()).toEqual({

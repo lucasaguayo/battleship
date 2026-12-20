@@ -100,7 +100,7 @@ export class GameController {
     this.currentPlayerIndex = 1 - this.currentPlayerIndex;
   }
 
-  // The current (human) player attacks the opponent's board.
+  // The current player attacks the opponent's board with the given coordinate.
   playTurn(row, col) {
     if (this.phase !== PHASES.PLAYING) {
       return { valid: false, reason: 'not_playing' };
@@ -119,7 +119,7 @@ export class GameController {
     return this.#finishAttack(attacker, { ...attackResult, row, col });
   }
 
-  // The computer attacks the opponent's board at a random legal coordinate.
+  // The computer attacks the opponent's.
   playComputerTurn() {
     if (this.phase !== PHASES.PLAYING) {
       return { valid: false, reason: 'not_playing' };
@@ -130,7 +130,7 @@ export class GameController {
     }
 
     const attacker = this.currentPlayer;
-    const attackResult = attacker.randomAttack(this.opponent.gameboard);
+    const attackResult = attacker.smartAttack(this.opponent.gameboard);
 
     // An invalid attack does not consume the turn.
     if (!attackResult.valid) return attackResult;
